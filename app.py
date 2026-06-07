@@ -1,16 +1,35 @@
 import streamlit as st
+import requests
 
-st.title("🎬 Film Arama Portalı")
+# TMDB API anahtarını buraya yapıştır
+TMDB_API_KEY = "BURAYA_API_ANAHTARINI_YAZ"
 
-film_adi = st.text_input("Aramak istediğin filmin adını yaz:")
+st.set_page_config(page_title="Film Arama Pro", layout="wide")
+st.title("🎬 Pro Film & Dublaj Arama Motoru")
 
-if st.button("Linkleri Bul"):
-    if film_adi:
-        # Arama linkini oluşturuyoruz
-        query = film_adi.replace(" ", "+")
-        arama_linki = f"https://www.google.com/search?q={query}+izle+türkçe+dublaj"
+film_adi = st.text_input("Film adını girin:")
+
+if film_adi:
+    # TMDB üzerinden film bilgilerini çek
+    url = f"https://api.themoviedb.org/3/search/movie?api_key={TMDB_API_KEY}&query={film_adi}&language=tr-TR"
+    response = requests.get(url).json()
+
+    if response['results']:
+        col1, col2 = st.columns([1, 2])
+        film = response['results'][0] # En alakalı sonuç
         
-        st.success(f"'{film_adi}' için sonuçlar hazırlanıyor...")
-        st.markdown(f"[Buraya tıklayarak sonuçlara git]({arama_linki})", unsafe_allow_html=True)
+        with col1:
+            if film['poster_path']:
+                st.image(f"https://image.tmdb.org/t/p/w500{film['poster_path']}")
+        
+        with col2:
+            st.header(film['title'])
+            st.write(f"**Özet:** {film['overview']}")
+            st.write(f"**Yayın Tarihi:** {film['release_date']}")
+            st.write(f"**IMDB Puanı:** {film['vote_average']}")
+            
+            # Dinamik Arama Linki
+            arama_linki = f"https://www.google.com/search?q={film['title'].replace(' ', '+')}+izle+türkçe+dublaj"
+            st.link_button("🚀 İzleme Linklerini Bul (Google)", arama_linki)
     else:
-        st.warning("Lütfen bir film adı gir!")
+        st.error("Film bulunamadı!")
